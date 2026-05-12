@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Static Chatroom</title>
+    <style>
+        #chat-box { height: 300px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+        .message { margin-bottom: 5px; }
+        .user { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>Lobby</h2>
+    <div id="chat-box"></div>
+    
+    <input type="text" id="username" placeholder="Your name">
+    <input type="text" id="message-input" placeholder="Type a message...">
+    <button id="send-btn">Send</button>
+
+    <!-- Firebase Script -->
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://gstatic.com";
+
+        // Your Firebase configuration (found in Project Settings)
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const messagesCol = collection(db, "chatrooms/general/messages");
+
+        // Send Message
+        document.getElementById('send-btn').onclick = async () => {
+            const user = document.getElementById('username').value || "Anonymous";
+            const text = document.getElementById('message-input').value;
+            if (text) {
+                await addDoc(messagesCol, {
+                    user,
+                    text,
+                    createdAt: serverTimestamp()
+                });
+                document.getElementById('message-input').value = '';
+            }
+        };
+
+        // Listen for Messages
+        const q = query(messagesCol, orderBy("createdAt", "asc"));
+        onSnapshot(q, (snapshot) => {
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = '';
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                chatBox.innerHTML += `<div class="message"><span class="user">${data.user}:</span> ${data.text}</div>`;
+            });
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+    </script>
+</body>
+</html>
